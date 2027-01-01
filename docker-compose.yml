@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: beraghs-local-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: beraghs
+      POSTGRES_PASSWORD: beraghs_local_dev_only
+      POSTGRES_DB: beraghs
+    ports:
+      - "5432:5432"
+    volumes:
+      - beraghs_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U beraghs -d beraghs"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  beraghs_pgdata:

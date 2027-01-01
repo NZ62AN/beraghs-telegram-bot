@@ -1,0 +1,418 @@
+{
+  "project": "beraghs",
+  "version": "1.0-chat-only",
+  "currency": "IRR",
+  "columns": [
+    {
+      "id": "todo",
+      "label": "Todo"
+    },
+    {
+      "id": "inprogress",
+      "label": "In Progress"
+    },
+    {
+      "id": "test",
+      "label": "Test / Review"
+    },
+    {
+      "id": "done",
+      "label": "Done"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "BRG-001",
+      "title": "Shared Kernel Value Objects & Errors",
+      "module": "shared",
+      "phase": "contracts",
+      "type": "contract",
+      "agent": "Lead Architect",
+      "branch": "feat/BRG-001-shared-kernel",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [],
+      "acceptance": "Money (integer IRR only), OrderNumber, TelegramId, Role, CourseLevel, LessonVisibility, OrderStatus, and typed domain errors.",
+      "reviewNotes": "Migrated to Python 3.13 (uv) backend/beraghs/shared/kernel/* (frozen IRR int Money, OrderNumber, TelegramId, BankCardSnapshot, errors)."
+    },
+    {
+      "id": "BRG-002",
+      "title": "Shared Ports, FakeClock & FakeUnitOfWork",
+      "module": "shared",
+      "phase": "contracts",
+      "type": "contract",
+      "agent": "Lead Architect",
+      "branch": "feat/BRG-002-shared-ports",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-001"
+      ],
+      "acceptance": "ClockPort, IdGeneratorPort, UnitOfWorkPort + deterministic FakeClock, FakeIdGenerator, and FakeUnitOfWork.",
+      "reviewNotes": "Migrated to Python shared/fakes/* (FakeClock, FakeIdGenerator, FakeUnitOfWork with rollback) + 9 locked Protocol port files."
+    },
+    {
+      "id": "BRG-003",
+      "title": "Manual DI Composition Root (AppContainer)",
+      "module": "shared",
+      "phase": "contracts",
+      "type": "contract",
+      "agent": "Lead Architect",
+      "branch": "feat/BRG-003-di-container",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-002"
+      ],
+      "acceptance": "create_test_container() and create_production_container(env) with validated env config and zero global singletons.",
+      "reviewNotes": "Migrated to Python shared/config/env.py & container.py (create_test_container / create_production_container). test_kernel.py green."
+    },
+    {
+      "id": "BRG-004",
+      "title": "TDD Red: Identity tests & FakeUserRepository",
+      "module": "identity",
+      "phase": "tdd-red",
+      "type": "tdd-test",
+      "agent": "Agent 1 (Identity)",
+      "branch": "test/BRG-004-identity",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-003"
+      ],
+      "acceptance": "Failing tests verifying idempotent zero-form Telegram login (1 STUDENT per telegram_id) + test_contracts.py.",
+      "reviewNotes": "Python FakeUserRepository + contract test green; BRG-004 TDD Red spec fails cleanly until use_cases.py exists."
+    },
+    {
+      "id": "BRG-005",
+      "title": "TDD Red: Catalog tests & FakeCourseRepository",
+      "module": "catalog",
+      "phase": "tdd-red",
+      "type": "tdd-test",
+      "agent": "Agent 2 (Catalog)",
+      "branch": "test/BRG-005-catalog",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-003"
+      ],
+      "acceptance": "Failing tests for >=1 published course filter, admin sort_order, 5 courses/page cap, and visibility toggles.",
+      "reviewNotes": "Python FakeCatalogRepository + contract test green; BRG-005 TDD Red spec fails cleanly until use_cases.py exists."
+    },
+    {
+      "id": "BRG-006",
+      "title": "TDD Red: Settings tests & FakeSettingsRepository",
+      "module": "settings",
+      "phase": "tdd-red",
+      "type": "tdd-test",
+      "agent": "Agent 3 (Settings)",
+      "branch": "test/BRG-006-settings",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-003"
+      ],
+      "acceptance": "Failing tests verifying dynamic bank card updates and snapshot isolation on older orders.",
+      "reviewNotes": "Python FakeSettingsRepository + contract test green; BRG-006 TDD Red spec fails cleanly until use_cases.py exists."
+    },
+    {
+      "id": "BRG-007",
+      "title": "TDD Red: Orders state machine & FakeOrderRepository",
+      "module": "orders",
+      "phase": "tdd-red",
+      "type": "tdd-test",
+      "agent": "Agent 4 (Orders)",
+      "branch": "test/BRG-007-orders",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-003"
+      ],
+      "acceptance": "Failing tests for duplicate guard, IRR snapshot, append-only receipt history, required reject reason, and atomic approve.",
+      "reviewNotes": "Python FakeOrderRepository (UoW rollback + duplicate guard) + contract test green; BRG-007 TDD Red spec fails cleanly."
+    },
+    {
+      "id": "BRG-008",
+      "title": "TDD Red: Enrollments tests & FakeEnrollmentRepository",
+      "module": "enrollments",
+      "phase": "tdd-red",
+      "type": "tdd-test",
+      "agent": "Agent 5 (Enrollments)",
+      "branch": "test/BRG-008-enrollments",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-003"
+      ],
+      "acceptance": "Failing tests for permanent ownership (no expiry), course scoping, idempotent grant, and revocation with reason.",
+      "reviewNotes": "Python FakeEnrollmentRepository (UoW rollback) + contract test green; BRG-008 TDD Red spec fails cleanly."
+    },
+    {
+      "id": "BRG-009",
+      "title": "TDD Red: Learning access policy & FakeMediaStorage",
+      "module": "learning",
+      "phase": "tdd-red",
+      "type": "tdd-test",
+      "agent": "Agent 6 (Learning)",
+      "branch": "test/BRG-009-learning",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-003"
+      ],
+      "acceptance": "Failing tests for HIDDEN override, FREE_PREVIEW, progress %, prev/next lesson, and protect_content: true.",
+      "reviewNotes": "Python FakeLessonProgressRepository + FakeMediaStorage (protect_content=True) + contract test green; BRG-009 TDD Red spec fails cleanly."
+    },
+    {
+      "id": "BRG-010",
+      "title": "TDD Red: Analytics zero-PII tests & Fake exporters",
+      "module": "analytics",
+      "phase": "tdd-red",
+      "type": "tdd-test",
+      "agent": "Agent 7 (Analytics)",
+      "branch": "test/BRG-010-analytics",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-003"
+      ],
+      "acceptance": "Failing tests proving InstructorStatsDTO has zero revenue/prices/PII and Admin report returns integer IRR totals.",
+      "reviewNotes": "Python FakeAnalyticsReadStore (zero-PII/zero-revenue DTO) + FakeReportExporter + contract test green; BRG-010 TDD Red spec fails cleanly."
+    },
+    {
+      "id": "BRG-011",
+      "title": "TDD Red: Notifications outbox tests & FakeOutbox",
+      "module": "notifications",
+      "phase": "tdd-red",
+      "type": "tdd-test",
+      "agent": "Agent 8 (Notifications)",
+      "branch": "test/BRG-011-notifications",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-003"
+      ],
+      "acceptance": "Failing tests for enqueue on approve/reject, retry attempts on sender error, and zero Instructor purchase alerts.",
+      "reviewNotes": "Python FakeNotificationOutbox + FakeNotificationSender + contract test green; BRG-011 TDD Red spec fails cleanly."
+    },
+    {
+      "id": "BRG-012",
+      "title": "Implement identity module (green)",
+      "module": "identity",
+      "phase": "impl",
+      "type": "impl",
+      "agent": "Agent 1 (Identity)",
+      "branch": "feat/BRG-012-identity",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-004"
+      ],
+      "acceptance": "AuthenticateTelegramUserUseCase + UserRepository implementation passing all BRG-004 unit & contract tests.",
+      "reviewNotes": "Implemented identity AuthenticateTelegramUserUseCase & SetUserRoleUseCase (pure Python stdlib). BRG-004 green."
+    },
+    {
+      "id": "BRG-013",
+      "title": "Implement catalog module (green)",
+      "module": "catalog",
+      "phase": "impl",
+      "type": "impl",
+      "agent": "Agent 2 (Catalog)",
+      "branch": "feat/BRG-013-catalog",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-005"
+      ],
+      "acceptance": "Dynamic styles, instructors, 5/page courses, chapters/lessons, and visibility toggles passing BRG-005 tests.",
+      "reviewNotes": "Implemented catalog use cases (active style filter, 5/page cap, RBAC visibility/status). BRG-005 green."
+    },
+    {
+      "id": "BRG-014",
+      "title": "Implement settings module (green)",
+      "module": "settings",
+      "phase": "impl",
+      "type": "impl",
+      "agent": "Agent 3 (Settings)",
+      "branch": "feat/BRG-014-settings",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-006"
+      ],
+      "acceptance": "GetPaymentSettings & UpdateBankCardUseCase passing BRG-006 tests with zero hardcoded bank details.",
+      "reviewNotes": "Implemented settings GetPaymentSettings & UpdateBankCardSettingsUseCase (validated, RBAC). BRG-006 green."
+    },
+    {
+      "id": "BRG-015",
+      "title": "Implement orders module (green)",
+      "module": "orders",
+      "phase": "impl",
+      "type": "impl",
+      "agent": "Agent 4 (Orders)",
+      "branch": "feat/BRG-015-orders",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-007"
+      ],
+      "acceptance": "CreateOrder, AttachReceipt, ApproveOrder (atomic tx), and RejectOrder passing BRG-007 tests.",
+      "reviewNotes": "Implemented orders Create, AttachReceipt, Reject, and atomic ApproveOrderUseCase (IRR snapshot, history). BRG-007 green."
+    },
+    {
+      "id": "BRG-016",
+      "title": "Implement enrollments module (green)",
+      "module": "enrollments",
+      "phase": "impl",
+      "type": "impl",
+      "agent": "Agent 5 (Enrollments)",
+      "branch": "feat/BRG-016-enrollments",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-008"
+      ],
+      "acceptance": "GrantOrReactivate & RevokeEnrollment passing BRG-008 tests with free future lessons support.",
+      "reviewNotes": "Implemented enrollments HasActiveEnrollment, ListMyCourses, and atomic RevokeEnrollmentUseCase. BRG-008 green."
+    },
+    {
+      "id": "BRG-017",
+      "title": "Implement learning & Vault adapter (green)",
+      "module": "learning",
+      "phase": "impl",
+      "type": "impl",
+      "agent": "Agent 6 (Learning)",
+      "branch": "feat/BRG-017-learning",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-009"
+      ],
+      "acceptance": "LessonAccessPolicy, CourseProgress, and TelegramVaultMediaAdapter storing file_id + channel_id + message_id.",
+      "reviewNotes": "Implemented learning EvaluateLessonAccess, DeliverLessonAssets (protect_content=True), and GetCourseProgressUseCase. BRG-009 green."
+    },
+    {
+      "id": "BRG-018",
+      "title": "Implement analytics & Excel/PDF exporters (green)",
+      "module": "analytics",
+      "phase": "impl",
+      "type": "impl",
+      "agent": "Agent 7 (Analytics)",
+      "branch": "feat/BRG-018-analytics",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-010"
+      ],
+      "acceptance": "Count-only Instructor stats, Admin IRR reports, and Vazirmatn RTL PDF (reportlab + arabic-reshaper/bidi) + Excel (openpyxl) exporters passing BRG-010 tests.",
+      "reviewNotes": "Implemented analytics zero-PII/zero-revenue instructor stats, admin IRR report, and export use cases. BRG-010 green."
+    },
+    {
+      "id": "BRG-019",
+      "title": "Implement notifications outbox module (green)",
+      "module": "notifications",
+      "phase": "impl",
+      "type": "impl",
+      "agent": "Agent 8 (Notifications)",
+      "branch": "feat/BRG-019-notifications",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-011"
+      ],
+      "acceptance": "Enqueue & DispatchPendingUseCase with Persian HTML-escaped templates passing BRG-011 tests.",
+      "reviewNotes": "Implemented notifications DispatchPendingNotificationsUseCase with instructor purchase-alert suppression & HTML escaping. BRG-011 green."
+    },
+    {
+      "id": "BRG-020",
+      "title": "Chat-Only Telegram Bot API 10.5 Handlers",
+      "module": "app/bot",
+      "phase": "bot",
+      "type": "bot",
+      "agent": "Agent 9 (Bot Delivery)",
+      "branch": "feat/BRG-020-telegram-bot",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-012",
+        "BRG-013",
+        "BRG-014",
+        "BRG-015",
+        "BRG-016",
+        "BRG-017",
+        "BRG-018",
+        "BRG-019"
+      ],
+      "acceptance": "Webhook secret check, editMessageMedia menus, button styles, copy_text (IRR), blockquote expandable, topics, reactions, effects, /start, /instructor, /admin.",
+      "reviewNotes": "Merged feat/BRG-020-telegram-bot into main (--no-ff). Bot API 10.5 router, keyboards, session fake, gateway fake green."
+    },
+    {
+      "id": "BRG-021",
+      "title": "Outbox Retry Cron Endpoint & Health Check",
+      "module": "app/cron",
+      "phase": "bot",
+      "type": "bot",
+      "agent": "Agent 10 (Cron & E2E)",
+      "branch": "feat/BRG-021-cron-outbox",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-019"
+      ],
+      "acceptance": "Protected GET /api/cron/notifications (CRON_SECRET) and GET /api/health returning minimal readiness status.",
+      "reviewNotes": "Merged feat/BRG-020-telegram-bot into main. Webhook secret check, Bearer CRON_SECRET outbox endpoint, and /api/health green."
+    },
+    {
+      "id": "BRG-022",
+      "title": "Local Docker Postgres Schema & Contract Tests",
+      "module": "shared",
+      "phase": "qa",
+      "type": "qa",
+      "agent": "Lead Architect",
+      "branch": "test/BRG-022-postgres-contracts",
+      "status": "test",
+      "prStatus": "open",
+      "dependsOn": [
+        "BRG-020",
+        "BRG-021"
+      ],
+      "acceptance": "Run SQL migrations on local docker-compose Postgres 16; execute all test_contracts.py suites verifying partial unique index & atomic transactions.",
+      "reviewNotes": "Added backend/migrations/0001_initial_schema.sql (14 tables, IRR BIGINT, partial unique index, vault fields) + 0002_dev_seed.sql + test_sql_schema.py. Ready to execute against local docker-compose Postgres 16."
+    },
+    {
+      "id": "BRG-023",
+      "title": "Full Local End-to-End (E2E) Bot Journey Suite",
+      "module": "tests/e2e",
+      "phase": "qa",
+      "type": "qa",
+      "agent": "Agent 10 (Cron & E2E)",
+      "branch": "test/BRG-023-e2e-flows",
+      "status": "done",
+      "prStatus": "merged",
+      "dependsOn": [
+        "BRG-020",
+        "BRG-021"
+      ],
+      "acceptance": "Simulate webhook updates end-to-end: auth \u2192 browse \u2192 buy (IRR) \u2192 receipt \u2192 reject & resubmit \u2192 approve \u2192 progress % \u2192 HIDDEN override \u2192 Instructor count-only.",
+      "reviewNotes": "Merged into main. test_bot_and_e2e.py verifies complete local E2E journey and instructor zero-PII isolation."
+    },
+    {
+      "id": "BRG-024",
+      "title": "UAT Sign-off & Neon/Vercel Readiness Checklist",
+      "module": "docs",
+      "phase": "qa",
+      "type": "qa",
+      "agent": "Lead Architect",
+      "branch": "chore/BRG-024-uat-signoff",
+      "status": "test",
+      "prStatus": "open",
+      "dependsOn": [
+        "BRG-022",
+        "BRG-023"
+      ],
+      "acceptance": "All PRs merged, local E2E green, rotate @BotFather token, verify env names, and sign off ready for Neon + Vercel deployment.",
+      "reviewNotes": "Added docs/UAT-AND-LAUNCH-CHECKLIST.md covering local uv/Python 3.13, Docker Postgres, @BotFather token rotation, Vercel env vars, and manual UAT gates."
+    }
+  ],
+  "language": "python-3.13-uv"
+}

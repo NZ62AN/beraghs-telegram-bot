@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/bot/webhook", "destination": "/api/webhook.py" },
+    { "source": "/api/cron/notifications", "destination": "/api/cron/notifications.py" },
+    { "source": "/api/health", "destination": "/api/health.py" }
+  ]
+}

@@ -1,0 +1,1484 @@
+TRY004 Prefer `TypeError` exception for invalid type
+  --> beraghs/app/bot/http_telegram_gateway.py:30:9
+   |
+28 |     parsed: Any = json.loads(raw.decode("utf-8"))
+29 |     if not isinstance(parsed, dict):
+30 |         raise RuntimeError(f"Telegram API {method} returned non-object JSON payload.")
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+31 |     return {str(k): v for k, v in parsed.items()}
+   |
+
+UP012 [*] Unnecessary UTF-8 `encoding` argument to `encode`
+  --> beraghs/app/bot/http_telegram_gateway.py:51:13
+   |
+49 |       def _add_field(name: str, value: str) -> None:
+50 |           parts.append(
+51 | /             (
+52 | |                 f"--{bound}\r\n"
+53 | |                 f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+54 | |                 f"{value}\r\n"
+55 | |             ).encode("utf-8")
+   | |_____________________________^
+56 |           )
+   |
+help: Remove unnecessary `encoding` argument
+   |
+54 |                 f"{value}\r\n"
+   -             ).encode("utf-8")
+55 +             ).encode()
+56 |         )
+   |
+
+UP012 [*] Unnecessary UTF-8 `encoding` argument to `encode`
+  --> beraghs/app/bot/http_telegram_gateway.py:64:9
+   |
+63 |       parts.append(
+64 | /         (
+65 | |             f"--{bound}\r\n"
+66 | |             f'Content-Disposition: form-data; name="document"; filename="{safe_name}"\r\n'
+67 | |             f"Content-Type: {content_type}\r\n\r\n"
+68 | |         ).encode("utf-8")
+   | |_________________________^
+69 |           + data
+70 |           + b"\r\n"
+   |
+help: Remove unnecessary `encoding` argument
+   |
+67 |             f"Content-Type: {content_type}\r\n\r\n"
+   -         ).encode("utf-8")
+68 +         ).encode()
+69 |         + data
+   |
+
+UP012 [*] Unnecessary UTF-8 `encoding` argument to `encode`
+  --> beraghs/app/bot/http_telegram_gateway.py:72:18
+   |
+70 |         + b"\r\n"
+71 |     )
+72 |     parts.append(f"--{bound}--\r\n".encode("utf-8"))
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+73 |     return f"multipart/form-data; boundary={bound}", b"".join(parts)
+   |
+help: Remove unnecessary `encoding` argument
+   |
+71 |     )
+   -     parts.append(f"--{bound}--\r\n".encode("utf-8"))
+72 +     parts.append(f"--{bound}--\r\n".encode())
+73 |     return f"multipart/form-data; boundary={bound}", b"".join(parts)
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> beraghs/app/bot/keyboards.py:1:1
+  |
+1 | / from __future__ import annotations
+2 | |
+3 | | from beraghs.modules.catalog.application.ports import CourseSummary, DanceStyleSummary, InstructorSummary
+4 | | from beraghs.modules.orders.application.ports import OrderRecord
+5 | |
+6 | | from .telegram_gateway import InlineButton, InlineKeyboard
+  | |__________________________________________________________^
+help: Organize imports
+  |
+2 |
+  - from beraghs.modules.catalog.application.ports import CourseSummary, DanceStyleSummary, InstructorSummary
+3 + from beraghs.modules.catalog.application.ports import (
+4 +     CourseSummary,
+5 +     DanceStyleSummary,
+6 +     InstructorSummary,
+7 + )
+8 | from beraghs.modules.orders.application.ports import OrderRecord
+  |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/app/bot/postgres_bot_session_repository.py:15:9
+   |
+14 |       async def get(self, telegram_id: int) -> BotSessionRecord | None:
+15 | /         async with await self._uow.open_connection() as conn:
+16 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+17 |                   await cur.execute(
+18 |                       """
+   |
+help: Combine `with` statements
+   |
+14 |     async def get(self, telegram_id: int) -> BotSessionRecord | None:
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     """
+15 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+16 +             await cur.execute(
+17 +                 """
+18 |                     SELECT telegram_id, last_menu_message_id, last_topic_thread_id,
+--------------------------------------------------------------------------------
+23 |                     """,
+   -                     (telegram_id,),
+   -                 )
+   -                 row = await cur.fetchone()
+   -                 if row is None:
+   -                     return None
+   -                 payload = row["step_payload_json"]
+   -                 if isinstance(payload, str):
+   -                     payload = json.loads(payload)
+   -                 return BotSessionRecord(
+   -                     telegram_id=int(row["telegram_id"]),
+   -                     last_menu_message_id=int(row["last_menu_message_id"])
+   -                     if row["last_menu_message_id"] is not None
+   -                     else None,
+   -                     last_topic_thread_id=int(row["last_topic_thread_id"])
+   -                     if row["last_topic_thread_id"] is not None
+   -                     else None,
+   -                     awaiting_receipt_order_id=str(row["awaiting_receipt_order_id"])
+   -                     if row["awaiting_receipt_order_id"]
+   -                     else None,
+   -                     awaiting_reject_order_id=str(row["awaiting_reject_order_id"])
+   -                     if row["awaiting_reject_order_id"]
+   -                     else None,
+   -                     step_key=row["step_key"],
+   -                     step_payload_json=dict(payload) if payload is not None else None,
+   -                     updated_at=row["updated_at"],
+   -                 )
+24 +                 (telegram_id,),
+25 +             )
+26 +             row = await cur.fetchone()
+27 +             if row is None:
+28 +                 return None
+29 +             payload = row["step_payload_json"]
+30 +             if isinstance(payload, str):
+31 +                 payload = json.loads(payload)
+32 +             return BotSessionRecord(
+33 +                 telegram_id=int(row["telegram_id"]),
+34 +                 last_menu_message_id=int(row["last_menu_message_id"])
+35 +                 if row["last_menu_message_id"] is not None
+36 +                 else None,
+37 +                 last_topic_thread_id=int(row["last_topic_thread_id"])
+38 +                 if row["last_topic_thread_id"] is not None
+39 +                 else None,
+40 +                 awaiting_receipt_order_id=str(row["awaiting_receipt_order_id"])
+41 +                 if row["awaiting_receipt_order_id"]
+42 +                 else None,
+43 +                 awaiting_reject_order_id=str(row["awaiting_reject_order_id"])
+44 +                 if row["awaiting_reject_order_id"]
+45 +                 else None,
+46 +                 step_key=row["step_key"],
+47 +                 step_payload_json=dict(payload) if payload is not None else None,
+48 +                 updated_at=row["updated_at"],
+49 +             )
+50 |
+   |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/app/bot/postgres_bot_session_repository.py:53:9
+   |
+52 |       async def save(self, session: BotSessionRecord) -> None:
+53 | /         async with await self._uow.open_connection() as conn:
+54 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+55 |                   await cur.execute(
+56 |                       """
+   |
+help: Combine `with` statements
+   |
+52 |     async def save(self, session: BotSessionRecord) -> None:
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     """
+53 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+54 +             await cur.execute(
+55 +                 """
+56 |                     INSERT INTO bot_sessions (
+--------------------------------------------------------------------------------
+70 |                     """,
+   -                     (
+   -                         session.telegram_id,
+   -                         session.last_menu_message_id,
+   -                         session.last_topic_thread_id,
+   -                         session.awaiting_receipt_order_id,
+   -                         session.awaiting_reject_order_id,
+   -                         session.step_key,
+   -                         json.dumps(session.step_payload_json)
+   -                         if session.step_payload_json is not None
+   -                         else None,
+   -                         session.updated_at,
+   -                     ),
+   -                 )
+71 +                 (
+72 +                     session.telegram_id,
+73 +                     session.last_menu_message_id,
+74 +                     session.last_topic_thread_id,
+75 +                     session.awaiting_receipt_order_id,
+76 +                     session.awaiting_reject_order_id,
+77 +                     session.step_key,
+78 +                     json.dumps(session.step_payload_json)
+79 +                     if session.step_payload_json is not None
+80 +                     else None,
+81 +                     session.updated_at,
+82 +                 ),
+83 +             )
+   |
+
+F401 [*] `datetime.datetime` imported but unused
+ --> beraghs/app/bot/router.py:4:22
+  |
+3 | import html
+4 | from datetime import datetime, timedelta, timezone
+  |                      ^^^^^^^^
+5 | from typing import Any
+  |
+help: Remove unused import: `datetime.datetime`
+  |
+3 | import html
+  - from datetime import datetime, timedelta, timezone
+4 + from datetime import timedelta, timezone
+5 | from typing import Any
+  |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> beraghs/app/bot/router.py:500:38
+    |
+498 |         now = self._c.clock.now()
+499 |         if now.tzinfo is None:
+500 |             now = now.replace(tzinfo=timezone.utc)
+    |                                      ^^^^^^^^^^^^
+501 |         return DateRange(from_dt=now - timedelta(days=30), to_dt=now, granularity="MONTH")
+    |
+help: Convert to `datetime.UTC` alias
+    |
+3   | import html
+    - from datetime import datetime, timedelta, timezone
+4   + from datetime import datetime, timedelta, timezone, UTC
+5   | from typing import Any
+--------------------------------------------------------------------------------
+499 |         if now.tzinfo is None:
+    -             now = now.replace(tzinfo=timezone.utc)
+500 +             now = now.replace(tzinfo=UTC)
+501 |         return DateRange(from_dt=now - timedelta(days=30), to_dt=now, granularity="MONTH")
+    |
+
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/analytics/infrastructure/postgres_analytics_store.py:27:9
+   |
+25 |           self, instructor_id: str, date_range: DateRange
+26 |       ) -> InstructorStatsDTO:
+27 | /         async with await self._uow.open_connection() as conn:
+28 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+29 |                   await cur.execute(
+30 |                       """
+   |
+help: Combine `with` statements
+
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+   --> beraghs/modules/analytics/infrastructure/postgres_analytics_store.py:106:9
+    |
+105 |       async def get_financial_report(self, date_range: DateRange) -> AdminFinancialReportDTO:
+106 | /         async with await self._uow.open_connection() as conn:
+107 | |             async with conn.cursor() as cur:
+    | |____________________________________________^
+108 |                   await cur.execute(
+109 |                       """
+    |
+help: Combine `with` statements
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/catalog/infrastructure/postgres_catalog_repository.py:40:9
+   |
+39 |       async def list_active_styles_with_published_courses(self) -> list[DanceStyleSummary]:
+40 | /         async with await self._uow.open_connection() as conn:
+41 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+42 |                   await cur.execute(
+43 |                       """
+   |
+help: Combine `with` statements
+   |
+39 |     async def list_active_styles_with_published_courses(self) -> list[DanceStyleSummary]:
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     """
+40 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+41 +             await cur.execute(
+42 +                 """
+43 |                     SELECT DISTINCT ds.id, ds.title_en, ds.title_fa, ds.description_fa,
+--------------------------------------------------------------------------------
+49 |                     """
+50 +             )
+51 +             rows = await cur.fetchall()
+52 +             return [
+53 +                 DanceStyleSummary(
+54 +                     id=str(r["id"]),
+55 +                     title_en=str(r["title_en"]),
+56 +                     title_fa=str(r["title_fa"]),
+57 +                     description_fa=r["description_fa"],
+58 +                     cover_file_id=r["cover_file_id"],
+59 +                     sort_order=int(r["sort_order"]),
+60 |                 )
+   -                 rows = await cur.fetchall()
+   -                 return [
+   -                     DanceStyleSummary(
+   -                         id=str(r["id"]),
+   -                         title_en=str(r["title_en"]),
+   -                         title_fa=str(r["title_fa"]),
+   -                         description_fa=r["description_fa"],
+   -                         cover_file_id=r["cover_file_id"],
+   -                         sort_order=int(r["sort_order"]),
+   -                     )
+   -                     for r in rows
+   -                 ]
+61 +                 for r in rows
+62 +             ]
+63 |
+   |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/catalog/infrastructure/postgres_catalog_repository.py:69:9
+   |
+67 |       ) -> list[InstructorSummary]:
+68 |           offset = max(0, (page - 1) * limit)
+69 | /         async with await self._uow.open_connection() as conn:
+70 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+71 |                   await cur.execute(
+72 |                       """
+   |
+help: Combine `with` statements
+   |
+68 |         offset = max(0, (page - 1) * limit)
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     """
+69 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+70 +             await cur.execute(
+71 +                 """
+72 |                     SELECT i.id, i.name_en, i.name_fa, i.bio_fa, i.avatar_file_id, i.sort_order,
+--------------------------------------------------------------------------------
+83 |                     """,
+   -                     (style_id, limit, offset),
+84 +                 (style_id, limit, offset),
+85 +             )
+86 +             rows = await cur.fetchall()
+87 +             return [
+88 +                 InstructorSummary(
+89 +                     id=str(r["id"]),
+90 +                     name_en=str(r["name_en"]),
+91 +                     name_fa=str(r["name_fa"]),
+92 +                     bio_fa=r["bio_fa"],
+93 +                     avatar_file_id=r["avatar_file_id"],
+94 +                     sort_order=int(r["sort_order"]),
+95 +                     published_course_count=int(r["published_course_count"]),
+96 |                 )
+   -                 rows = await cur.fetchall()
+   -                 return [
+   -                     InstructorSummary(
+   -                         id=str(r["id"]),
+   -                         name_en=str(r["name_en"]),
+   -                         name_fa=str(r["name_fa"]),
+   -                         bio_fa=r["bio_fa"],
+   -                         avatar_file_id=r["avatar_file_id"],
+   -                         sort_order=int(r["sort_order"]),
+   -                         published_course_count=int(r["published_course_count"]),
+   -                     )
+   -                     for r in rows
+   -                 ]
+97 +                 for r in rows
+98 +             ]
+99 |
+   |
+
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+   --> beraghs/modules/catalog/infrastructure/postgres_catalog_repository.py:105:9
+    |
+103 |       ) -> list[CourseSummary]:
+104 |           offset = max(0, (page - 1) * limit)
+105 | /         async with await self._uow.open_connection() as conn:
+106 | |             async with conn.cursor() as cur:
+    | |____________________________________________^
+107 |                   await cur.execute(
+108 |                       """
+    |
+help: Combine `with` statements
+
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+   --> beraghs/modules/catalog/infrastructure/postgres_catalog_repository.py:125:9
+    |
+124 |       async def get_course_by_id(self, course_id: str) -> CourseSummary | None:
+125 | /         async with await self._uow.open_connection() as conn:
+126 | |             async with conn.cursor() as cur:
+    | |____________________________________________^
+127 |                   await cur.execute(
+128 |                       """
+    |
+help: Combine `with` statements
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+   --> beraghs/modules/catalog/infrastructure/postgres_catalog_repository.py:144:9
+    |
+143 |       async def list_chapters_and_lessons(self, course_id: str) -> list[LessonRecord]:
+144 | /         async with await self._uow.open_connection() as conn:
+145 | |             async with conn.cursor() as cur:
+    | |____________________________________________^
+146 |                   await cur.execute(
+147 |                       """
+    |
+help: Combine `with` statements
+    |
+143 |     async def list_chapters_and_lessons(self, course_id: str) -> list[LessonRecord]:
+    -         async with await self._uow.open_connection() as conn:
+    -             async with conn.cursor() as cur:
+    -                 await cur.execute(
+    -                     """
+144 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+145 +             await cur.execute(
+146 +                 """
+147 |                     SELECT l.id, l.chapter_id, l.course_id, l.title_fa, l.title_en,
+--------------------------------------------------------------------------------
+155 |                     """,
+    -                     (course_id,),
+156 +                 (course_id,),
+157 +             )
+158 +             return [
+159 +                 LessonRecord(
+160 +                     id=str(r["id"]),
+161 +                     chapter_id=str(r["chapter_id"]),
+162 +                     course_id=str(r["course_id"]),
+163 +                     title_fa=str(r["title_fa"]),
+164 +                     title_en=r["title_en"],
+165 +                     description_fa=r["description_fa"],
+166 +                     spoiler_tip_fa=r["spoiler_tip_fa"],
+167 +                     visibility=r["visibility"],
+168 +                     chapter_hidden=bool(r["chapter_hidden"]),
+169 +                     course_status=r["course_status"],
+170 +                     sort_order=int(r["sort_order"]),
+171 |                 )
+    -                 return [
+    -                     LessonRecord(
+    -                         id=str(r["id"]),
+    -                         chapter_id=str(r["chapter_id"]),
+    -                         course_id=str(r["course_id"]),
+    -                         title_fa=str(r["title_fa"]),
+    -                         title_en=r["title_en"],
+    -                         description_fa=r["description_fa"],
+    -                         spoiler_tip_fa=r["spoiler_tip_fa"],
+    -                         visibility=r["visibility"],
+    -                         chapter_hidden=bool(r["chapter_hidden"]),
+    -                         course_status=r["course_status"],
+    -                         sort_order=int(r["sort_order"]),
+    -                     )
+    -                     for r in await cur.fetchall()
+    -                 ]
+172 +                 for r in await cur.fetchall()
+173 +             ]
+174 |
+    |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+   --> beraghs/modules/catalog/infrastructure/postgres_catalog_repository.py:177:9
+    |
+176 |       async def get_lesson_by_id(self, lesson_id: str) -> LessonRecord | None:
+177 | /         async with await self._uow.open_connection() as conn:
+178 | |             async with conn.cursor() as cur:
+    | |____________________________________________^
+179 |                   await cur.execute(
+180 |                       """
+    |
+help: Combine `with` statements
+    |
+176 |     async def get_lesson_by_id(self, lesson_id: str) -> LessonRecord | None:
+    -         async with await self._uow.open_connection() as conn:
+    -             async with conn.cursor() as cur:
+    -                 await cur.execute(
+    -                     """
+177 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+178 +             await cur.execute(
+179 +                 """
+180 |                     SELECT l.id, l.chapter_id, l.course_id, l.title_fa, l.title_en,
+--------------------------------------------------------------------------------
+187 |                     """,
+    -                     (lesson_id,),
+    -                 )
+    -                 r = await cur.fetchone()
+    -                 if r is None:
+    -                     return None
+    -                 return LessonRecord(
+    -                     id=str(r["id"]),
+    -                     chapter_id=str(r["chapter_id"]),
+    -                     course_id=str(r["course_id"]),
+    -                     title_fa=str(r["title_fa"]),
+    -                     title_en=r["title_en"],
+    -                     description_fa=r["description_fa"],
+    -                     spoiler_tip_fa=r["spoiler_tip_fa"],
+    -                     visibility=r["visibility"],
+    -                     chapter_hidden=bool(r["chapter_hidden"]),
+    -                     course_status=r["course_status"],
+    -                     sort_order=int(r["sort_order"]),
+    -                 )
+188 +                 (lesson_id,),
+189 +             )
+190 +             r = await cur.fetchone()
+191 +             if r is None:
+192 +                 return None
+193 +             return LessonRecord(
+194 +                 id=str(r["id"]),
+195 +                 chapter_id=str(r["chapter_id"]),
+196 +                 course_id=str(r["course_id"]),
+197 +                 title_fa=str(r["title_fa"]),
+198 +                 title_en=r["title_en"],
+199 +                 description_fa=r["description_fa"],
+200 +                 spoiler_tip_fa=r["spoiler_tip_fa"],
+201 +                 visibility=r["visibility"],
+202 +                 chapter_hidden=bool(r["chapter_hidden"]),
+203 +                 course_status=r["course_status"],
+204 +                 sort_order=int(r["sort_order"]),
+205 +             )
+206 |
+    |
+
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+   --> beraghs/modules/catalog/infrastructure/postgres_catalog_repository.py:209:9
+    |
+208 |       async def list_lesson_assets(self, lesson_id: str) -> list[LessonAssetRecord]:
+209 | /         async with await self._uow.open_connection() as conn:
+210 | |             async with conn.cursor() as cur:
+    | |____________________________________________^
+211 |                   await cur.execute(
+212 |                       """
+    |
+help: Combine `with` statements
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+   --> beraghs/modules/catalog/infrastructure/postgres_catalog_repository.py:240:9
+    |
+239 |       async def set_lesson_visibility(self, lesson_id: str, visibility: LessonVisibility) -> None:
+240 | /         async with await self._uow.open_connection() as conn:
+241 | |             async with conn.cursor() as cur:
+    | |____________________________________________^
+242 |                   await cur.execute(
+243 |                       "UPDATE lessons SET visibility = %s WHERE id = %s",
+    |
+help: Combine `with` statements
+    |
+239 |     async def set_lesson_visibility(self, lesson_id: str, visibility: LessonVisibility) -> None:
+    -         async with await self._uow.open_connection() as conn:
+    -             async with conn.cursor() as cur:
+    -                 await cur.execute(
+    -                     "UPDATE lessons SET visibility = %s WHERE id = %s",
+    -                     (visibility, lesson_id),
+    -                 )
+240 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+241 +             await cur.execute(
+242 +                 "UPDATE lessons SET visibility = %s WHERE id = %s",
+243 +                 (visibility, lesson_id),
+244 +             )
+245 |
+    |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+   --> beraghs/modules/catalog/infrastructure/postgres_catalog_repository.py:248:9
+    |
+247 |       async def set_course_status(self, course_id: str, status: CourseStatus) -> None:
+248 | /         async with await self._uow.open_connection() as conn:
+249 | |             async with conn.cursor() as cur:
+    | |____________________________________________^
+250 |                   await cur.execute(
+251 |                       "UPDATE courses SET status = %s, updated_at = NOW() WHERE id = %s",
+    |
+help: Combine `with` statements
+    |
+247 |     async def set_course_status(self, course_id: str, status: CourseStatus) -> None:
+    -         async with await self._uow.open_connection() as conn:
+    -             async with conn.cursor() as cur:
+    -                 await cur.execute(
+    -                     "UPDATE courses SET status = %s, updated_at = NOW() WHERE id = %s",
+    -                     (status, course_id),
+    -                 )
+248 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+249 +             await cur.execute(
+250 +                 "UPDATE courses SET status = %s, updated_at = NOW() WHERE id = %s",
+251 +                 (status, course_id),
+252 +             )
+    |
+
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/enrollments/infrastructure/postgres_enrollment_repository.py:49:9
+   |
+48 |       async def list_active_by_student(self, student_id: str) -> list[EnrollmentRecord]:
+49 | /         async with await self._uow.open_connection() as conn:
+50 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+51 |                   await cur.execute(
+52 |                       "SELECT id, student_id, course_id, order_id, status, granted_at, revoked_at, revoke_reason "
+   |
+help: Combine `with` statements
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/identity/infrastructure/postgres_user_repository.py:28:9
+   |
+27 |       async def find_by_id(self, user_id: str) -> UserRecord | None:
+28 | /         async with await self._uow.open_connection() as conn:
+29 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+30 |                   await cur.execute(
+31 |                       "SELECT id, telegram_id, username, first_name, last_name, role, is_active "
+   |
+help: Combine `with` statements
+   |
+27 |     async def find_by_id(self, user_id: str) -> UserRecord | None:
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     "SELECT id, telegram_id, username, first_name, last_name, role, is_active "
+   -                     "FROM users WHERE id = %s",
+   -                     (user_id,),
+   -                 )
+   -                 row = await cur.fetchone()
+   -                 return _row_to_user(row) if row else None
+28 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+29 +             await cur.execute(
+30 +                 "SELECT id, telegram_id, username, first_name, last_name, role, is_active "
+31 +                 "FROM users WHERE id = %s",
+32 +                 (user_id,),
+33 +             )
+34 +             row = await cur.fetchone()
+35 +             return _row_to_user(row) if row else None
+36 |
+   |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/identity/infrastructure/postgres_user_repository.py:39:9
+   |
+38 |       async def find_by_telegram_id(self, telegram_id: int) -> UserRecord | None:
+39 | /         async with await self._uow.open_connection() as conn:
+40 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+41 |                   await cur.execute(
+42 |                       "SELECT id, telegram_id, username, first_name, last_name, role, is_active "
+   |
+help: Combine `with` statements
+   |
+38 |     async def find_by_telegram_id(self, telegram_id: int) -> UserRecord | None:
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     "SELECT id, telegram_id, username, first_name, last_name, role, is_active "
+   -                     "FROM users WHERE telegram_id = %s",
+   -                     (telegram_id,),
+   -                 )
+   -                 row = await cur.fetchone()
+   -                 return _row_to_user(row) if row else None
+39 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+40 +             await cur.execute(
+41 +                 "SELECT id, telegram_id, username, first_name, last_name, role, is_active "
+42 +                 "FROM users WHERE telegram_id = %s",
+43 +                 (telegram_id,),
+44 +             )
+45 +             row = await cur.fetchone()
+46 +             return _row_to_user(row) if row else None
+47 |
+   |
+
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/identity/infrastructure/postgres_user_repository.py:59:9
+   |
+57 |           import uuid
+58 |
+59 | /         async with await self._uow.open_connection() as conn:
+60 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+61 |                   await cur.execute(
+62 |                       """
+   |
+help: Combine `with` statements
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/identity/infrastructure/postgres_user_repository.py:78:9
+   |
+77 |       async def set_role(self, user_id: str, role: Role) -> None:
+78 | /         async with await self._uow.open_connection() as conn:
+79 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+80 |                   await cur.execute(
+81 |                       "UPDATE users SET role = %s, updated_at = NOW() WHERE id = %s",
+   |
+help: Combine `with` statements
+   |
+77 |     async def set_role(self, user_id: str, role: Role) -> None:
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     "UPDATE users SET role = %s, updated_at = NOW() WHERE id = %s",
+   -                     (role, user_id),
+   -                 )
+78 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+79 +             await cur.execute(
+80 +                 "UPDATE users SET role = %s, updated_at = NOW() WHERE id = %s",
+81 +                 (role, user_id),
+82 +             )
+83 |
+   |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/identity/infrastructure/postgres_user_repository.py:86:9
+   |
+85 |       async def set_active(self, user_id: str, is_active: bool) -> None:
+86 | /         async with await self._uow.open_connection() as conn:
+87 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+88 |                   await cur.execute(
+89 |                       "UPDATE users SET is_active = %s, updated_at = NOW() WHERE id = %s",
+   |
+help: Combine `with` statements
+   |
+85 |     async def set_active(self, user_id: str, is_active: bool) -> None:
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     "UPDATE users SET is_active = %s, updated_at = NOW() WHERE id = %s",
+   -                     (is_active, user_id),
+   -                 )
+86 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+87 +             await cur.execute(
+88 +                 "UPDATE users SET is_active = %s, updated_at = NOW() WHERE id = %s",
+89 +                 (is_active, user_id),
+90 +             )
+   |
+
+RUF046 Value being cast to `int` is already an integer
+   --> beraghs/modules/learning/application/use_cases.py:123:19
+    |
+121 |         completed_count = sum(1 for r in records if r.completed and r.lesson_id in visible_set)
+122 |         total = len(visible_ids)
+123 |         percent = int(round((completed_count / total) * 100)) if total > 0 else 0
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+124 |
+125 |         prev_id: str | None = None
+    |
+help: Remove unnecessary `int` call
+    |
+122 |         total = len(visible_ids)
+    -         percent = int(round((completed_count / total) * 100)) if total > 0 else 0
+123 +         percent = round((completed_count / total) * 100) if total > 0 else 0
+124 |
+    |
+note: This is an unsafe fix and may change runtime behavior
+
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/learning/infrastructure/postgres_progress_repository.py:26:9
+   |
+25 |       async def upsert(self, progress: LessonProgressRecord) -> None:
+26 | /         async with await self._uow.open_connection() as conn:
+27 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+28 |                   await cur.execute(
+29 |                       """
+   |
+help: Combine `with` statements
+
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/learning/infrastructure/postgres_progress_repository.py:52:9
+   |
+50 |           self, student_id: str, course_id: str
+51 |       ) -> list[LessonProgressRecord]:
+52 | /         async with await self._uow.open_connection() as conn:
+53 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+54 |                   await cur.execute(
+55 |                       """
+   |
+help: Combine `with` statements
+
+SIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/learning/infrastructure/postgres_progress_repository.py:68:9
+   |
+66 |           self, student_id: str, course_id: str
+67 |       ) -> LessonProgressRecord | None:
+68 | /         async with await self._uow.open_connection() as conn:
+69 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+70 |                   await cur.execute(
+71 |                       """
+   |
+help: Combine `with` statements
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/notifications/infrastructure/postgres_notification_outbox.py:67:9
+   |
+66 |       async def list_pending(self, limit: int) -> list[NotificationOutboxRecord]:
+67 | /         async with await self._uow.open_connection() as conn:
+68 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+69 |                   await cur.execute(
+70 |                       """
+   |
+help: Combine `with` statements
+   |
+66 |     async def list_pending(self, limit: int) -> list[NotificationOutboxRecord]:
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     """
+67 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+68 +             await cur.execute(
+69 +                 """
+70 |                     SELECT id, event_type, recipient_user_id, payload_json,
+--------------------------------------------------------------------------------
+76 |                     """,
+   -                     (limit,),
+   -                 )
+   -                 return [_row_to_event(r) for r in await cur.fetchall()]
+77 +                 (limit,),
+78 +             )
+79 +             return [_row_to_event(r) for r in await cur.fetchall()]
+80 |
+   |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/notifications/infrastructure/postgres_notification_outbox.py:83:9
+   |
+82 |       async def mark_sent(self, event_id: str, sent_at: datetime) -> None:
+83 | /         async with await self._uow.open_connection() as conn:
+84 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+85 |                   await cur.execute(
+86 |                       """
+   |
+help: Combine `with` statements
+   |
+82 |     async def mark_sent(self, event_id: str, sent_at: datetime) -> None:
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     """
+83 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+84 +             await cur.execute(
+85 +                 """
+86 |                     UPDATE notification_events
+87 |                     SET status = 'SENT', attempts = attempts + 1, sent_at = %s, last_error = NULL
+88 |                     WHERE id = %s
+89 |                     """,
+   -                     (sent_at, event_id),
+   -                 )
+90 +                 (sent_at, event_id),
+91 +             )
+92 |
+   |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/notifications/infrastructure/postgres_notification_outbox.py:95:9
+   |
+94 |       async def mark_failed(self, event_id: str, error: str) -> None:
+95 | /         async with await self._uow.open_connection() as conn:
+96 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+97 |                   await cur.execute(
+98 |                       """
+   |
+help: Combine `with` statements
+    |
+94  |     async def mark_failed(self, event_id: str, error: str) -> None:
+    -         async with await self._uow.open_connection() as conn:
+    -             async with conn.cursor() as cur:
+    -                 await cur.execute(
+    -                     """
+95  +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+96  +             await cur.execute(
+97  +                 """
+98  |                     UPDATE notification_events
+--------------------------------------------------------------------------------
+103 |                     """,
+    -                     (error[:1000], event_id),
+    -                 )
+104 +                 (error[:1000], event_id),
+105 +             )
+    |
+
+RUF100 [*] Unused `noqa` directive (unused: `BLE001`)
+   --> beraghs/modules/orders/infrastructure/postgres_order_repository.py:171:39
+    |
+169 |                 async with conn.cursor() as cur:
+170 |                     await cur.execute(sql, params)
+171 |             except Exception as exc:  # noqa: BLE001 — translate unique partial index error
+    |                                       ^^^^^^^^^^^^^^
+172 |                 if "uniq_active_order_per_student_course" in str(exc):
+173 |                     raise DuplicateActiveOrderError(order.student_id, order.course_id, "existing") from exc
+    |
+help: Remove unused `noqa` directive
+    |
+170 |                     await cur.execute(sql, params)
+    -             except Exception as exc:  # noqa: BLE001 — translate unique partial index error
+171 +             except Exception as exc:
+172 |                 if "uniq_active_order_per_student_course" in str(exc):
+    |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/settings/infrastructure/postgres_settings_repository.py:17:9
+   |
+16 |       async def get_bank_card_settings(self) -> BankCardSnapshot:
+17 | /         async with await self._uow.open_connection() as conn:
+18 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+19 |                   await cur.execute(
+20 |                       "SELECT value_json FROM app_settings WHERE key = %s",
+   |
+help: Combine `with` statements
+   |
+16 |     async def get_bank_card_settings(self) -> BankCardSnapshot:
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     "SELECT value_json FROM app_settings WHERE key = %s",
+   -                     ("bank_card",),
+   -                 )
+   -                 row = await cur.fetchone()
+   -                 if row is None:
+   -                     return BankCardSnapshot(
+   -                         card_number="0000000000000000",
+   -                         card_holder="UNCONFIGURED",
+   -                         payment_note="Configure bank card inside /admin settings.",
+   -                     )
+   -                 val = row["value_json"]
+   -                 if isinstance(val, str):
+   -                     val = json.loads(val)
+17 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+18 +             await cur.execute(
+19 +                 "SELECT value_json FROM app_settings WHERE key = %s",
+20 +                 ("bank_card",),
+21 +             )
+22 +             row = await cur.fetchone()
+23 +             if row is None:
+24 |                 return BankCardSnapshot(
+   -                     card_number=str(val["card_number"]),
+   -                     card_holder=str(val["card_holder"]),
+   -                     payment_note=str(val.get("payment_note", "")),
+25 +                     card_number="0000000000000000",
+26 +                     card_holder="UNCONFIGURED",
+27 +                     payment_note="Configure bank card inside /admin settings.",
+28 |                 )
+29 +             val = row["value_json"]
+30 +             if isinstance(val, str):
+31 +                 val = json.loads(val)
+32 +             return BankCardSnapshot(
+33 +                 card_number=str(val["card_number"]),
+34 +                 card_holder=str(val["card_holder"]),
+35 +                 payment_note=str(val.get("payment_note", "")),
+36 +             )
+37 |
+   |
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/modules/settings/infrastructure/postgres_settings_repository.py:48:9
+   |
+46 |               }
+47 |           )
+48 | /         async with await self._uow.open_connection() as conn:
+49 | |             async with conn.cursor() as cur:
+   | |____________________________________________^
+50 |                   await cur.execute(
+51 |                       """
+   |
+help: Combine `with` statements
+   |
+47 |         )
+   -         async with await self._uow.open_connection() as conn:
+   -             async with conn.cursor() as cur:
+   -                 await cur.execute(
+   -                     """
+48 +         async with await self._uow.open_connection() as conn, conn.cursor() as cur:
+49 +             await cur.execute(
+50 +                 """
+51 |                     INSERT INTO app_settings (key, value_json, updated_by, updated_at)
+--------------------------------------------------------------------------------
+57 |                     """,
+   -                     ("bank_card", payload, updated_by),
+   -                 )
+58 +                 ("bank_card", payload, updated_by),
+59 +             )
+   |
+
+UP017 [*] Use `datetime.UTC` alias
+  --> beraghs/shared/config/container.py:33:29
+   |
+31 | class _SystemClock(ClockPort):
+32 |     def now(self) -> datetime:
+33 |         return datetime.now(timezone.utc)
+   |                             ^^^^^^^^^^^^
+help: Convert to `datetime.UTC` alias
+   |
+5  | from dataclasses import dataclass
+   - from datetime import datetime, timezone
+6  + from datetime import datetime, timezone, UTC
+7  | from typing import Any
+--------------------------------------------------------------------------------
+32 |     def now(self) -> datetime:
+   -         return datetime.now(timezone.utc)
+33 +         return datetime.now(UTC)
+34 |
+   |
+
+PIE810 Call `startswith` once with a `tuple`
+  --> beraghs/shared/config/env.py:47:13
+   |
+46 |     database_url = raw["DATABASE_URL"].strip()  # type: ignore[union-attr]
+47 |     if not (database_url.startswith("postgres://") or database_url.startswith("postgresql://")):
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+48 |         raise ValidationError("DATABASE_URL must be a PostgreSQL connection string.")
+   |
+help: Merge into a single `startswith` call
+   |
+46 |     database_url = raw["DATABASE_URL"].strip()  # type: ignore[union-attr]
+   -     if not (database_url.startswith("postgres://") or database_url.startswith("postgresql://")):
+47 +     if not (database_url.startswith(("postgres://", "postgresql://"))):
+48 |         raise ValidationError("DATABASE_URL must be a PostgreSQL connection string.")
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+SIM117 [*] Use a single `with` statement with multiple contexts instead of nested `with` statements
+  --> beraghs/shared/db/postgres_uow.py:31:9
+   |
+29 |           from psycopg.rows import dict_row
+30 |
+31 | /         async with await psycopg.AsyncConnection.connect(
+32 | |             self._database_url,
+33 | |             row_factory=dict_row,
+34 | |             autocommit=False,
+35 | |         ) as conn:
+36 | |             async with conn.transaction():
+   | |__________________________________________^
+37 |                   return await work(TransactionContext(token=conn))
+   |
+help: Combine `with` statements
+   |
+34 |             autocommit=False,
+   -         ) as conn:
+   -             async with conn.transaction():
+   -                 return await work(TransactionContext(token=conn))
+35 +         ) as conn, conn.transaction():
+36 +             return await work(TransactionContext(token=conn))
+   |
+
+FURB162 Unnecessary timezone replacement with zero offset
+  --> beraghs/shared/fakes/fake_clock.py:11:52
+   |
+ 9 |     def __init__(self, initial: datetime | str = "2026-01-01T00:00:00+00:00") -> None:
+10 |         if isinstance(initial, str):
+11 |             self._current = datetime.fromisoformat(initial.replace("Z", "+00:00"))
+   |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+12 |         else:
+13 |             self._current = initial
+   |
+help: Remove `.replace()` call
+   |
+10 |         if isinstance(initial, str):
+   -             self._current = datetime.fromisoformat(initial.replace("Z", "+00:00"))
+11 +             self._current = datetime.fromisoformat(initial)
+12 |         else:
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+UP017 [*] Use `datetime.UTC` alias
+  --> beraghs/shared/fakes/fake_clock.py:15:58
+   |
+13 |             self._current = initial
+14 |         if self._current.tzinfo is None:
+15 |             self._current = self._current.replace(tzinfo=timezone.utc)
+   |                                                          ^^^^^^^^^^^^
+16 |
+17 |     def now(self) -> datetime:
+   |
+help: Convert to `datetime.UTC` alias
+   |
+2  |
+   - from datetime import datetime, timedelta, timezone
+3  + from datetime import datetime, timedelta, timezone, UTC
+4  |
+--------------------------------------------------------------------------------
+14 |         if self._current.tzinfo is None:
+   -             self._current = self._current.replace(tzinfo=timezone.utc)
+15 +             self._current = self._current.replace(tzinfo=UTC)
+16 |
+   |
+
+FURB162 Unnecessary timezone replacement with zero offset
+  --> beraghs/shared/fakes/fake_clock.py:22:52
+   |
+20 |     def set(self, next_dt: datetime | str) -> None:
+21 |         if isinstance(next_dt, str):
+22 |             self._current = datetime.fromisoformat(next_dt.replace("Z", "+00:00"))
+   |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+23 |         else:
+24 |             self._current = next_dt
+   |
+help: Remove `.replace()` call
+   |
+21 |         if isinstance(next_dt, str):
+   -             self._current = datetime.fromisoformat(next_dt.replace("Z", "+00:00"))
+22 +             self._current = datetime.fromisoformat(next_dt)
+23 |         else:
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+UP017 [*] Use `datetime.UTC` alias
+  --> beraghs/shared/fakes/fake_clock.py:26:58
+   |
+24 |             self._current = next_dt
+25 |         if self._current.tzinfo is None:
+26 |             self._current = self._current.replace(tzinfo=timezone.utc)
+   |                                                          ^^^^^^^^^^^^
+27 |
+28 |     def advance_seconds(self, seconds: int) -> None:
+   |
+help: Convert to `datetime.UTC` alias
+   |
+2  |
+   - from datetime import datetime, timedelta, timezone
+3  + from datetime import datetime, timedelta, timezone, UTC
+4  |
+--------------------------------------------------------------------------------
+25 |         if self._current.tzinfo is None:
+   -             self._current = self._current.replace(tzinfo=timezone.utc)
+26 +             self._current = self._current.replace(tzinfo=UTC)
+27 |
+   |
+
+F401 [*] `beraghs.app.bot.router.BotUpdateRouter` imported but unused
+ --> tests/test_bot_and_e2e.py:7:36
+  |
+6 | from beraghs.app.bot.fake_bot_session_repository import FakeBotSessionRepository
+7 | from beraghs.app.bot.router import BotUpdateRouter
+  |                                    ^^^^^^^^^^^^^^^
+8 | from beraghs.app.bot.telegram_gateway import FakeTelegramGateway
+9 | from beraghs.app.cron.app import BeraghsHttpApp
+  |
+help: Remove unused import: `beraghs.app.bot.router.BotUpdateRouter`
+  |
+6 | from beraghs.app.bot.fake_bot_session_repository import FakeBotSessionRepository
+  - from beraghs.app.bot.router import BotUpdateRouter
+7 | from beraghs.app.bot.telegram_gateway import FakeTelegramGateway
+  |
+
+UP017 [*] Use `datetime.UTC` alias
+  --> tests/test_bot_and_e2e.py:97:53
+   |
+95 |             FakeSaleRecord(
+96 |                 "seed-o1", "seed-s1", "course-b1", "Bachata Foundations", "inst-1", 25_000_000, "APPROVED",
+97 |                 datetime(2026, 5, 20, 10, 0, tzinfo=timezone.utc),
+   |                                                     ^^^^^^^^^^^^
+98 |             )
+99 |         ]
+   |
+help: Convert to `datetime.UTC` alias
+   |
+3  | import unittest
+   - from datetime import datetime, timezone
+4  + from datetime import datetime, timezone, UTC
+5  |
+--------------------------------------------------------------------------------
+96 |                 "seed-o1", "seed-s1", "course-b1", "Bachata Foundations", "inst-1", 25_000_000, "APPROVED",
+   -                 datetime(2026, 5, 20, 10, 0, tzinfo=timezone.utc),
+97 +                 datetime(2026, 5, 20, 10, 0, tzinfo=UTC),
+98 |             )
+   |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:129:53
+    |
+127 |             FakeSaleRecord(
+128 |                 "o1", "s1", "c1", "Bachata 1", "inst-maria", 25_000_000, "APPROVED",
+129 |                 datetime(2026, 1, 10, 10, 0, tzinfo=timezone.utc),
+    |                                                     ^^^^^^^^^^^^
+130 |             ),
+131 |             FakeSaleRecord(
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+128 |                 "o1", "s1", "c1", "Bachata 1", "inst-maria", 25_000_000, "APPROVED",
+    -                 datetime(2026, 1, 10, 10, 0, tzinfo=timezone.utc),
+129 +                 datetime(2026, 1, 10, 10, 0, tzinfo=UTC),
+130 |             ),
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:133:53
+    |
+131 |             FakeSaleRecord(
+132 |                 "o2", "s2", "c2", "Salsa 1", "inst-maria", 32_000_000, "APPROVED",
+133 |                 datetime(2026, 1, 15, 10, 0, tzinfo=timezone.utc),
+    |                                                     ^^^^^^^^^^^^
+134 |             ),
+135 |             FakeSaleRecord(
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+132 |                 "o2", "s2", "c2", "Salsa 1", "inst-maria", 32_000_000, "APPROVED",
+    -                 datetime(2026, 1, 15, 10, 0, tzinfo=timezone.utc),
+133 +                 datetime(2026, 1, 15, 10, 0, tzinfo=UTC),
+134 |             ),
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:137:53
+    |
+135 |             FakeSaleRecord(
+136 |                 "o3", "s3", "c1", "Bachata 1", "inst-maria", 25_000_000, "REJECTED",
+137 |                 datetime(2026, 1, 18, 10, 0, tzinfo=timezone.utc),
+    |                                                     ^^^^^^^^^^^^
+138 |             ),
+139 |         ]
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+136 |                 "o3", "s3", "c1", "Bachata 1", "inst-maria", 25_000_000, "REJECTED",
+    -                 datetime(2026, 1, 18, 10, 0, tzinfo=timezone.utc),
+137 +                 datetime(2026, 1, 18, 10, 0, tzinfo=UTC),
+138 |             ),
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:190:50
+    |
+188 |         uow = FakeUnitOfWork()
+189 |         orders = FakeOrderRepository(uow)
+190 |         now = datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc)
+    |                                                  ^^^^^^^^^^^^
+191 |         card = BankCardSnapshot("6037997100000001", "Academy", "note")
+192 |         await orders.save(
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+189 |         orders = FakeOrderRepository(uow)
+    -         now = datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc)
+190 +         now = datetime(2026, 1, 1, 10, 0, tzinfo=UTC)
+191 |         card = BankCardSnapshot("6037997100000001", "Academy", "note")
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:222:42
+    |
+220 |         uow = FakeUnitOfWork()
+221 |         enrollments = FakeEnrollmentRepository(uow)
+222 |         t1 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    |                                          ^^^^^^^^^^^^
+223 |         t2 = datetime(2026, 2, 1, tzinfo=timezone.utc)
+224 |         first = await uow.run(
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+221 |         enrollments = FakeEnrollmentRepository(uow)
+    -         t1 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+222 +         t1 = datetime(2026, 1, 1, tzinfo=UTC)
+223 |         t2 = datetime(2026, 2, 1, tzinfo=timezone.utc)
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:223:42
+    |
+221 |         enrollments = FakeEnrollmentRepository(uow)
+222 |         t1 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+223 |         t2 = datetime(2026, 2, 1, tzinfo=timezone.utc)
+    |                                          ^^^^^^^^^^^^
+224 |         first = await uow.run(
+225 |             lambda tx: enrollments.grant_or_reactivate(
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+222 |         t1 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    -         t2 = datetime(2026, 2, 1, tzinfo=timezone.utc)
+223 +         t2 = datetime(2026, 2, 1, tzinfo=UTC)
+224 |         first = await uow.run(
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:243:112
+    |
+241 |     async def test_lesson_progress_contract(self) -> None:
+242 |         repo = FakeLessonProgressRepository()
+243 |         await repo.upsert(LessonProgressRecord("s1", "l1", "c1", 45, False, datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc)))
+    |                                                                                                                ^^^^^^^^^^^^
+244 |         await repo.upsert(LessonProgressRecord("s1", "l2", "c1", 120, True, datetime(2026, 1, 1, 10, 10, tzinfo=timezone.utc)))
+245 |         self.assertEqual(len(await repo.list_by_student_and_course("s1", "c1")), 2)
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+242 |         repo = FakeLessonProgressRepository()
+    -         await repo.upsert(LessonProgressRecord("s1", "l1", "c1", 45, False, datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc)))
+243 +         await repo.upsert(LessonProgressRecord("s1", "l1", "c1", 45, False, datetime(2026, 1, 1, 10, 0, tzinfo=UTC)))
+244 |         await repo.upsert(LessonProgressRecord("s1", "l2", "c1", 120, True, datetime(2026, 1, 1, 10, 10, tzinfo=timezone.utc)))
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:244:113
+    |
+242 |         repo = FakeLessonProgressRepository()
+243 |         await repo.upsert(LessonProgressRecord("s1", "l1", "c1", 45, False, datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc)))
+244 |         await repo.upsert(LessonProgressRecord("s1", "l2", "c1", 120, True, datetime(2026, 1, 1, 10, 10, tzinfo=timezone.utc)))
+    |                                                                                                                 ^^^^^^^^^^^^
+245 |         self.assertEqual(len(await repo.list_by_student_and_course("s1", "c1")), 2)
+246 |         self.assertEqual((await repo.find_last_viewed_for_course("s1", "c1")).lesson_id, "l2")  # type: ignore[union-attr]
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+243 |         await repo.upsert(LessonProgressRecord("s1", "l1", "c1", 45, False, datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc)))
+    -         await repo.upsert(LessonProgressRecord("s1", "l2", "c1", 120, True, datetime(2026, 1, 1, 10, 10, tzinfo=timezone.utc)))
+244 +         await repo.upsert(LessonProgressRecord("s1", "l2", "c1", 120, True, datetime(2026, 1, 1, 10, 10, tzinfo=UTC)))
+245 |         self.assertEqual(len(await repo.list_by_student_and_course("s1", "c1")), 2)
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:251:41
+    |
+249 |         store = seed_analytics()
+250 |         dr = DateRange(
+251 |             datetime(2026, 1, 1, tzinfo=timezone.utc),
+    |                                         ^^^^^^^^^^^^
+252 |             datetime(2026, 1, 31, 23, 59, tzinfo=timezone.utc),
+253 |             "MONTH",
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+250 |         dr = DateRange(
+    -             datetime(2026, 1, 1, tzinfo=timezone.utc),
+251 +             datetime(2026, 1, 1, tzinfo=UTC),
+252 |             datetime(2026, 1, 31, 23, 59, tzinfo=timezone.utc),
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:252:50
+    |
+250 |         dr = DateRange(
+251 |             datetime(2026, 1, 1, tzinfo=timezone.utc),
+252 |             datetime(2026, 1, 31, 23, 59, tzinfo=timezone.utc),
+    |                                                  ^^^^^^^^^^^^
+253 |             "MONTH",
+254 |         )
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+251 |             datetime(2026, 1, 1, tzinfo=timezone.utc),
+    -             datetime(2026, 1, 31, 23, 59, tzinfo=timezone.utc),
+252 +             datetime(2026, 1, 31, 23, 59, tzinfo=UTC),
+253 |             "MONTH",
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_contracts.py:270:43
+    |
+268 |         uow = FakeUnitOfWork()
+269 |         outbox = FakeNotificationOutbox(uow)
+270 |         now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    |                                           ^^^^^^^^^^^^
+271 |         await uow.run(
+272 |             lambda tx: outbox.enqueue(
+    |
+help: Convert to `datetime.UTC` alias
+    |
+5   | from dataclasses import asdict
+    - from datetime import datetime, timezone
+6   + from datetime import datetime, timezone, UTC
+7   |
+--------------------------------------------------------------------------------
+269 |         outbox = FakeNotificationOutbox(uow)
+    -         now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+270 +         now = datetime(2026, 1, 1, tzinfo=UTC)
+271 |         await uow.run(
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_usecases_red.py:186:41
+    |
+184 |         store = seed_analytics()
+185 |         dr = DateRange(
+186 |             datetime(2026, 1, 1, tzinfo=timezone.utc),
+    |                                         ^^^^^^^^^^^^
+187 |             datetime(2026, 1, 31, 23, 59, tzinfo=timezone.utc),
+188 |             "MONTH",
+    |
+help: Convert to `datetime.UTC` alias
+    |
+4   | import unittest
+    - from datetime import datetime, timezone
+5   + from datetime import datetime, timezone, UTC
+6   |
+--------------------------------------------------------------------------------
+185 |         dr = DateRange(
+    -             datetime(2026, 1, 1, tzinfo=timezone.utc),
+186 +             datetime(2026, 1, 1, tzinfo=UTC),
+187 |             datetime(2026, 1, 31, 23, 59, tzinfo=timezone.utc),
+    |
+
+UP017 [*] Use `datetime.UTC` alias
+   --> tests/test_usecases_red.py:187:50
+    |
+185 |         dr = DateRange(
+186 |             datetime(2026, 1, 1, tzinfo=timezone.utc),
+187 |             datetime(2026, 1, 31, 23, 59, tzinfo=timezone.utc),
+    |                                                  ^^^^^^^^^^^^
+188 |             "MONTH",
+189 |         )
+    |
+help: Convert to `datetime.UTC` alias
+    |
+4   | import unittest
+    - from datetime import datetime, timezone
+5   + from datetime import datetime, timezone, UTC
+6   |
+--------------------------------------------------------------------------------
+186 |             datetime(2026, 1, 1, tzinfo=timezone.utc),
+    -             datetime(2026, 1, 31, 23, 59, tzinfo=timezone.utc),
+187 +             datetime(2026, 1, 31, 23, 59, tzinfo=UTC),
+188 |             "MONTH",
+    |
+
+Found 58 errors.
+[*] 43 fixable with `--fix` (4 unsafe fixes available with `--fix --unsafe-fixes`).

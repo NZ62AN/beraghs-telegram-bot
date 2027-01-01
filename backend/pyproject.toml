@@ -1,0 +1,53 @@
+[project]
+name = "beraghs"
+version = "0.1.0"
+description = "Multi-instructor dance education platform delivered as a chat-only Telegram bot (IRR currency)."
+requires-python = ">=3.13"
+dependencies = [
+    "aiogram>=3.17.0",
+    "fastapi>=0.115.0",
+    "psycopg[binary]>=3.2.0",
+    "sqlalchemy>=2.0.36",
+    "openpyxl>=3.1.5",
+    "reportlab>=4.2.5",
+    "arabic-reshaper>=3.0.0",
+    "python-bidi>=0.6.0",
+    "jdatetime>=5.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "mypy>=1.13.0",
+    "ruff>=0.8.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = [
+    "openpyxl",
+    "openpyxl.*",
+    "arabic_reshaper",
+    "arabic_reshaper.*",
+    "bidi",
+    "bidi.*",
+    "reportlab",
+    "reportlab.*",
+]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
